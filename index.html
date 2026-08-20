@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Student Attendance Portal</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            background-color: #f5f5f7;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .apple-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(229, 229, 234, 0.8);
+            box-shadow: 0 10px 30px 0 rgba(0, 0, 0, 0.03);
+        }
+        .apple-header {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(229, 229, 234, 0.6);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    </style>
+</head>
+<body class="text-slate-900 min-h-screen flex flex-col justify-between selection:bg-indigo-500 selection:text-white">
+
+    <!-- APP CONTAINER -->
+    <div class="max-w-md w-full mx-auto p-4 sm:p-5 flex-grow flex flex-col justify-between space-y-4">
+
+        <!-- HEADER -->
+        <header class="apple-header rounded-3xl p-3.5 shadow-sm flex items-center justify-between">
+            <div class="flex items-center space-x-2.5">
+                <div class="w-9 h-9 bg-slate-100 text-slate-800 rounded-2xl flex items-center justify-center text-xs border border-slate-200 shadow-inner">
+                    <i class="fa-solid fa-clipboard-user"></i>
+                </div>
+                <div>
+                    <h1 class="text-xs font-black tracking-tight text-slate-900 uppercase">Attendance Portal</h1>
+                    <p id="stepIndicator" class="text-[9px] text-indigo-600 font-bold">Step 1: Select Batch & Date</p>
+                </div>
+            </div>
+            <div class="bg-indigo-50 text-indigo-700 border border-indigo-100 px-2.5 py-1 rounded-full text-[9px] font-bold flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span> Live
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="flex-grow space-y-4 flex flex-col justify-center">
+            
+            <!-- ================= SCREEN 1: CHOOSE BATCH & DATE ================= -->
+            <div id="batchSelectView" class="apple-card rounded-3xl p-6 space-y-5 animate-fade-in my-auto">
+                <div class="text-center space-y-2">
+                    <div class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto text-lg">
+                        <i class="fa-solid fa-calendar-days"></i>
+                    </div>
+                    <h2 class="text-sm font-black text-slate-900 uppercase">Batch Attendance Setup</h2>
+                    <p class="text-[10px] text-slate-400">Select batch and attendance date.</p>
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Select Batch *</label>
+                        <select id="batchDropdown" class="w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900">
+                            <option value="">LOADING BATCHES...</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Attendance Date *</label>
+                        <input type="date" id="attendanceDate" onchange="validateDateChange(this)" class="w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900">
+                    </div>
+                </div>
+
+                <button type="button" onclick="loadBatchStudents()" class="w-full bg-slate-900 hover:bg-black text-white font-black py-3.5 rounded-2xl text-xs uppercase tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-arrow-right"></i> Load Students
+                </button>
+            </div>
+
+            <!-- ================= SCREEN 2: STUDENT ATTENDANCE LIST ================= -->
+            <div id="attendanceView" class="hidden apple-card rounded-3xl p-5 space-y-4 animate-fade-in flex flex-col h-[75vh]">
+                <div class="text-center space-y-1">
+                    <h2 id="batchTitleDisplay" class="text-sm font-black text-slate-900 uppercase">Batch Students</h2>
+                    <p id="dateTitleDisplay" class="text-[10px] text-indigo-600 font-bold">Date: --</p>
+                </div>
+
+                <!-- Students Scroll List -->
+                <div id="studentsListContainer" class="space-y-2.5 overflow-y-auto flex-grow pr-1">
+                    <!-- Populated via JavaScript -->
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="backToBatchSelect()" class="w-1/3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3.5 rounded-2xl text-xs uppercase tracking-wider">
+                        Back
+                    </button>
+                    <button type="button" id="submitAttendanceBtn" onclick="submitAttendanceData()" class="w-2/3 bg-emerald-600 hover:bg-emerald-700 text-white font-black py-3.5 rounded-2xl text-xs uppercase tracking-wider shadow-lg transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-check"></i> Submit Attendance
+                    </button>
+                </div>
+            </div>
+
+            <!-- ================= SCREEN 3: SUCCESS SCREEN ================= -->
+            <div id="successView" class="hidden apple-card rounded-3xl p-6 text-center space-y-5 animate-fade-in my-auto">
+                <div class="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-3xl flex items-center justify-center mx-auto text-2xl shadow-inner">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <div class="space-y-1">
+                    <h2 class="text-base font-black text-slate-900 uppercase">Attendance Saved!</h2>
+                    <p class="text-[11px] text-slate-500">The attendance records have been successfully submitted.</p>
+                </div>
+                <button type="button" onclick="resetPortal()" class="w-full bg-slate-900 hover:bg-black text-white font-black py-3.5 rounded-2xl text-xs uppercase tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-rotate-right"></i> Take Another Attendance
+                </button>
+            </div>
+
+        </main>
+
+        <!-- FOOTER -->
+        <footer class="apple-header rounded-2xl py-2.5 px-4 text-center text-[10px] text-slate-400 shadow-sm">
+            Attendance System
+        </footer>
+
+    </div>
+
+    <!-- SCRIPT LOGIC -->
+    <script>
+        const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTXVo-jemAN0EggX1MvLvNqXT4ym0v3qw_8of-tUYRGctCIcJ8nZGaV5_3MZpysMmhPDvSIrp2iV1Nd/pub?gid=0&single=true&output=csv";
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzx48FiprikxkIBD4a63r-Gj2nu9uy4GskK3RCRO4HCbIHcoEjl03G0rpSW2cpl6gLs/exec";
+
+        let allSheetData = [];
+        let batchStudentsMap = {};
+
+        window.addEventListener('DOMContentLoaded', () => {
+            let today = new Date().toISOString().split('T')[0];
+            document.getElementById('attendanceDate').value = today;
+            document.getElementById('attendanceDate').setAttribute('max', today);
+
+            fetchSheetData();
+        });
+
+        async function fetchSheetData() {
+            try {
+                let response = await fetch(CSV_URL);
+                let data = await response.text();
+                parseCSV(data);
+            } catch (err) {
+                console.error("Error loading CSV:", err);
+                alert("Failed to load student data from sheet.");
+            }
+        }
+
+        function getDirectGoogleDriveLink(url) {
+            if (!url) return '';
+            let match = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+            if (match && match[1]) {
+                return `https://lh3.googleusercontent.com/d/${match[1]}`;
+            }
+            return url;
+        }
+
+        function parseCSV(text) {
+            let lines = text.split('\n');
+            let headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+            
+            allSheetData = [];
+            let batchesSet = new Set();
+
+            for (let i = 1; i < lines.length; i++) {
+                if (!lines[i].trim()) continue;
+                let row = parseCSVRow(lines[i]);
+                if (row.length >= headers.length) {
+                    let student = {};
+                    headers.forEach((h, index) => {
+                        student[h] = row[index] ? row[index].replace(/^"|"$/g, '').trim() : '';
+                    });
+                    
+                    let fName = student["First Name"] || "";
+                    let mName = student["Middle Name"] || "";
+                    let lName = student["Last Name"] || "";
+                    student.fullName = [fName, mName, lName].filter(Boolean).join(" ").toUpperCase();
+                    
+                    student.gender = student["Gender"] || "N/A";
+                    student.photoLink = getDirectGoogleDriveLink(student["Photo (Base64)"] || "");
+                    student.batch = student["Batch"] || "DEFAULT BATCH";
+
+                    if (student.batch && student.fullName) {
+                        batchesSet.add(student.batch);
+                        if (!batchStudentsMap[student.batch]) {
+                            batchStudentsMap[student.batch] = [];
+                        }
+                        batchStudentsMap[student.batch].push(student);
+                    }
+                }
+            }
+
+            let batchDropdown = document.getElementById('batchDropdown');
+            batchDropdown.innerHTML = '<option value="">SELECT BATCH</option>';
+            batchesSet.forEach(batch => {
+                let opt = document.createElement('option');
+                opt.value = batch;
+                opt.text = batch;
+                batchDropdown.appendChild(opt);
+            });
+        }
+
+        function parseCSVRow(text) {
+            let result = [];
+            let current = '';
+            let inQuotes = false;
+            for (let i = 0; i < text.length; i++) {
+                let char = text[i];
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current);
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current);
+            return result;
+        }
+
+        function validateDateChange(input) {
+            let today = new Date().toISOString().split('T')[0];
+            if (input.value !== today) {
+                let pwd = prompt("Enter admin password to choose a different date:");
+                if (pwd !== "1998") {
+                    alert("Incorrect password!");
+                    input.value = today;
+                }
+            }
+        }
+
+        function loadBatchStudents() {
+            let batch = document.getElementById('batchDropdown').value;
+            let date = document.getElementById('attendanceDate').value;
+
+            if (!batch) {
+                alert("Please select a batch.");
+                return;
+            }
+            if (!date) {
+                alert("Please select a date.");
+                return;
+            }
+
+            let students = batchStudentsMap[batch] || [];
+            if (students.length === 0) {
+                alert("No students found in this batch.");
+                return;
+            }
+
+            document.getElementById('batchTitleDisplay').innerText = `Batch: ${batch}`;
+            document.getElementById('dateTitleDisplay').innerText = `Date: ${date}`;
+
+            let container = document.getElementById('studentsListContainer');
+            container.innerHTML = "";
+
+            students.forEach((student, index) => {
+                let photoSrc = student.photoLink || 'https://via.placeholder.com/40';
+
+                let item = document.createElement('div');
+                item.className = "flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-2xl";
+                item.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <img src="${photoSrc}" class="w-10 h-10 rounded-xl object-cover border border-slate-200 shadow-sm" onerror="this.src='https://via.placeholder.com/40'">
+                        <div>
+                            <p class="text-xs font-bold text-slate-800 uppercase">${student.fullName}</p>
+                            <p class="text-[9px] text-indigo-600 font-bold uppercase">${student.gender}</p>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="attendance_${index}" data-name="${student.fullName}" data-gender="${student.gender}" class="sr-only peer attendance-checkbox">
+                            <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                            <span class="ml-2 text-[10px] font-bold text-rose-600 status-label">Absent</span>
+                        </label>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+
+            document.querySelectorAll('.attendance-checkbox').forEach(cb => {
+                cb.addEventListener('change', (e) => {
+                    let label = e.target.closest('label').querySelector('.status-label');
+                    if (e.target.checked) {
+                        label.innerText = "Present";
+                        label.classList.add('text-emerald-600');
+                        label.classList.remove('text-rose-600');
+                    } else {
+                        label.innerText = "Absent";
+                        label.classList.add('text-rose-600');
+                        label.classList.remove('text-emerald-600');
+                    }
+                });
+            });
+
+            document.getElementById('batchSelectView').classList.add('hidden');
+            document.getElementById('attendanceView').classList.remove('hidden');
+            document.getElementById('stepIndicator').innerText = "Step 2: Mark Attendance";
+        }
+
+        function backToBatchSelect() {
+            document.getElementById('attendanceView').classList.add('hidden');
+            document.getElementById('batchSelectView').classList.remove('hidden');
+            document.getElementById('stepIndicator').innerText = "Step 1: Select Batch & Date";
+        }
+
+        async function submitAttendanceData() {
+            let batch = document.getElementById('batchDropdown').value;
+            let date = document.getElementById('attendanceDate').value;
+            
+            let attendanceRecords = [];
+            document.querySelectorAll('.attendance-checkbox').forEach(cb => {
+                attendanceRecords.push({
+                    batch: batch,
+                    date: date,
+                    fullName: cb.getAttribute('data-name'),
+                    gender: cb.getAttribute('data-gender'),
+                    status: cb.checked ? 'PRESENT' : 'ABSENT'
+                });
+            });
+
+            let btn = document.getElementById('submitAttendanceBtn');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Submitting...`;
+
+            try {
+                let response = await fetch(APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(attendanceRecords)
+                });
+
+                document.getElementById('attendanceView').classList.add('hidden');
+                document.getElementById('successView').classList.remove('hidden');
+                document.getElementById('stepIndicator').innerText = "Complete";
+            } catch (err) {
+                console.error("Error submitting attendance:", err);
+                alert("Failed to submit attendance. Please try again.");
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-check"></i> Submit Attendance`;
+            }
+        }
+
+        function resetPortal() {
+            let btn = document.getElementById('submitAttendanceBtn');
+            btn.disabled = false;
+            btn.innerHTML = `<i class="fa-solid fa-check"></i> Submit Attendance`;
+
+            document.getElementById('successView').classList.add('hidden');
+            document.getElementById('batchSelectView').classList.remove('hidden');
+            document.getElementById('stepIndicator').innerText = "Step 1: Select Batch & Date";
+        }
+    </script>
+</body>
+</html>
